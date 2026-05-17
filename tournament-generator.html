@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ちょこ族専用トーナメント表 - トーナメント表ジェネレーター</title>
+    <!-- Tailwind CSS for Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & Babel for Scripting -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Simple SVG Icons (Lucide replacements) ---
+        const Plus = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-7-7v14"/></svg>;
+        const Trash2 = () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"/></svg>;
+        const Trophy = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>;
+        const Shuffle = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 18 22 4M2 4l4.5 4.5M22 18l-4.5-4.5M15 4h7v7M15 20h7v-7"/></svg>;
+        const RotateCcw = () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>;
+        const UserPlus = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>;
+        const ChevronRight = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m9 18 6-6-6-6"/></svg>;
+        const Crown = ({ size, className }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.735H5.81a1 1 0 0 1-.957-.735L2.02 6.02a.5.5 0 0 1 .798-.519l4.277 3.664a1 1 0 0 0 1.516-.294l2.951-5.604Z"/><path d="M5 21h14"/></svg>;
+        const Medal = () => <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8a2 2 0 0 1 2.2-.13L14.47 7.21"/><path d="M15 11 22 22"/><path d="m8 2 9 15.5"/><path d="M12 12a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z"/></svg>;
+        const Check = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>;
+        const XIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>;
+
+        const App = () => {
+            const [inputName, setInputName] = useState('');
+            const [participants, setParticipants] = useState([]);
+            const [rounds, setRounds] = useState([]);
+            const [isGenerated, setIsGenerated] = useState(false);
+            const [champion, setChampion] = useState(null);
+
+            const addParticipant = (e) => {
+                e.preventDefault();
+                if (!inputName.trim()) return;
+                if (participants.includes(inputName.trim())) return;
+                setParticipants([...participants, inputName.trim()]);
+                setInputName('');
+            };
+
+            const removeParticipant = (nameToRemove) => {
+                setParticipants(participants.filter(name => name !== nameToRemove));
+                setIsGenerated(false);
+            };
+
+            const generateTournament = () => {
+                if (participants.length < 2) return;
+                setChampion(null);
+                const shuffled = [...participants].sort(() => Math.random() - 0.5);
+                const slotCount = shuffled.length % 2 === 0 ? shuffled.length : shuffled.length + 1;
+                const initialPlayers = [...shuffled];
+                if (shuffled.length < slotCount) {
+                    initialPlayers.push("--- (BYE) ---");
+                }
+                const allRounds = [];
+                const round1Matches = [];
+                for (let i = 0; i < initialPlayers.length; i += 2) {
+                    round1Matches.push({
+                        id: `r0-m${i / 2}`,
+                        player1: initialPlayers[i],
+                        player2: initialPlayers[i + 1],
+                        winner: null,
+                        loser: null
+                    });
+                }
+                allRounds.push(round1Matches);
+                let currentMatchCount = round1Matches.length;
+                let rIdx = 0;
+                while (currentMatchCount > 1) {
+                    rIdx++;
+                    const nextMatchCount = Math.ceil(currentMatchCount / 2);
+                    const nextRoundMatches = [];
+                    for (let i = 0; i < nextMatchCount; i++) {
+                        nextRoundMatches.push({
+                            id: `r${rIdx}-m${i}`,
+                            player1: null,
+                            player2: null,
+                            winner: null,
+                            loser: null
+                        });
+                    }
+                    allRounds.push(nextRoundMatches);
+                    currentMatchCount = nextMatchCount;
+                }
+                setRounds(allRounds);
+                setIsGenerated(true);
+                setTimeout(() => autoProcess(allRounds), 50);
+            };
+
+            const autoProcess = (currentRounds) => {
+                let newRounds = [...currentRounds];
+                let hasChanged = false;
+                for (let r = 0; r < newRounds.length; r++) {
+                    for (let m = 0; m < newRounds[r].length; m++) {
+                        const match = newRounds[r][m];
+                        if (!match.winner) {
+                            if (match.player1 === "--- (BYE) ---" && match.player2 && !match.player2.includes('BYE')) {
+                                newRounds = selectWinnerLogic(newRounds, r, m, match.player2);
+                                hasChanged = true;
+                            } else if (match.player2 === "--- (BYE) ---" && match.player1 && !match.player1.includes('BYE')) {
+                                newRounds = selectWinnerLogic(newRounds, r, m, match.player1);
+                                hasChanged = true;
+                            }
+                        }
+                    }
+                }
+                if (hasChanged) setRounds([...newRounds]);
+            };
+
+            const selectWinnerLogic = (currentRounds, rIdx, mIdx, winnerName) => {
+                if (!winnerName || winnerName.includes('BYE')) return currentRounds;
+                const newRounds = [...currentRounds];
+                const match = newRounds[rIdx][mIdx];
+                match.winner = winnerName;
+                if (match.player1 === winnerName) {
+                    match.loser = match.player2 && !match.player2.includes('BYE') ? match.player2 : null;
+                } else {
+                    match.loser = match.player1 && !match.player1.includes('BYE') ? match.player1 : null;
+                }
+                if (rIdx === newRounds.length - 1) {
+                    setChampion(winnerName);
+                    return newRounds;
+                }
+                const nextMatchIdx = Math.floor(mIdx / 2);
+                const isPlayer1 = mIdx % 2 === 0;
+                if (isPlayer1) {
+                    newRounds[rIdx + 1][nextMatchIdx].player1 = winnerName;
+                } else {
+                    newRounds[rIdx + 1][nextMatchIdx].player2 = winnerName;
+                }
+                return newRounds;
+            };
+
+            const selectWinner = (rIdx, mIdx, winnerName) => {
+                if (champion) return;
+                const updated = selectWinnerLogic(rounds, rIdx, mIdx, winnerName);
+                setRounds(updated);
+                setTimeout(() => autoProcess(updated), 50);
+            };
+
+            const selectLoser = (rIdx, mIdx, loserName) => {
+                if (champion) return;
+                const match = rounds[rIdx][mIdx];
+                const winnerName = match.player1 === loserName ? match.player2 : match.player1;
+                if (winnerName) selectWinner(rIdx, mIdx, winnerName);
+            };
+
+            const resetTournament = () => {
+                setRounds([]);
+                setIsGenerated(false);
+                setChampion(null);
+            };
+
+            const getPlayerStyle = (match, playerName) => {
+                if (!playerName) return 'bg-slate-50 text-slate-300 italic';
+                if (match.loser === playerName) return 'bg-red-100 text-red-800 font-medium';
+                if (match.winner === playerName) return 'bg-white text-slate-800 font-bold';
+                if (match.winner && match.winner !== playerName) return 'opacity-50 text-slate-400 grayscale';
+                return 'bg-white hover:bg-slate-50 text-slate-800';
+            };
+
+            return (
+                <div className="min-h-screen p-4 md:p-8">
+                    <div className="max-w-[95vw] mx-auto">
+                        <header className="text-center mb-10">
+                            <div className="flex items-center justify-center gap-3 mb-2">
+                                <Trophy className="text-yellow-500" />
+                                <h1 className="text-3xl font-bold tracking-tight uppercase italic">ちょこ族専用トーナメント表</h1>
+                            </div>
+                            <p className="text-slate-500 font-medium">最後の一人が決まるまでの真剣勝負</p>
+                        </header>
+
+                        {!isGenerated ? (
+                            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 max-w-2xl mx-auto">
+                                <form onSubmit={addParticipant} className="flex gap-2 mb-6">
+                                    <input
+                                        type="text"
+                                        value={inputName}
+                                        onChange={(e) => setInputName(e.target.value)}
+                                        placeholder="参加者の名前を入力"
+                                        className="flex-1 px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                                    />
+                                    <button type="submit" className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl font-medium flex items-center gap-2">
+                                        <Plus /><span>追加</span>
+                                    </button>
+                                </form>
+
+                                <div className="mb-8">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h2 className="text-lg font-semibold flex items-center gap-2 text-slate-700">
+                                            <UserPlus />参加者 ({participants.length}名)
+                                        </h2>
+                                        {participants.length > 0 && (
+                                            <button onClick={() => setParticipants([])} className="text-sm text-red-500 hover:text-red-600">全員削除</button>
+                                        )}
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto p-1">
+                                        {participants.length === 0 ? (
+                                            <div className="col-span-full text-center py-12 border-2 border-dashed border-slate-100 rounded-xl text-slate-400">名前を入力してください</div>
+                                        ) : (
+                                            participants.map((name, index) => (
+                                                <div key={index} className="flex items-center justify-between bg-slate-50 px-4 py-2 rounded-lg border border-slate-200 hover:border-slate-300 transition-colors">
+                                                    <span className="font-medium truncate">{name}</span>
+                                                    <button onClick={() => removeParticipant(name)} className="text-slate-300 hover:text-red-500"><Trash2 /></button>
+                                                </div>
+                                            ))
+                                        )}
+                                    </div>
+                                </div>
+
+                                <button onClick={generateTournament} disabled={participants.length < 2} className={`w-full py-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all ${participants.length < 2 ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg'}`}>
+                                    <Shuffle />トーナメントを生成
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="space-y-8">
+                                <div className="flex flex-wrap justify-between items-center bg-white p-4 rounded-2xl border border-slate-200 shadow-sm gap-4">
+                                    <div className="flex items-center gap-3 text-indigo-600 font-bold">
+                                        対戦表 ({participants.length}名)
+                                    </div>
+                                    <button onClick={resetTournament} className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2 rounded-lg font-bold transition-colors">
+                                        <RotateCcw />最初からやり直す
+                                    </button>
+                                </div>
+
+                                <div className="overflow-x-auto bg-white rounded-3xl border border-slate-200 shadow-sm p-4 md:p-12">
+                                    <div className="flex gap-16 min-w-max pb-8 items-stretch">
+                                        {rounds.map((roundMatches, rIdx) => (
+                                            <div key={rIdx} className="flex flex-col gap-12 min-w-[240px]">
+                                                <div className="text-center">
+                                                    <div className="inline-block bg-slate-100 px-4 py-1 rounded-full text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                                                        {rIdx === rounds.length - 1 ? 'Final Match' : `Round ${rIdx + 1}`}
+                                                    </div>
+                                                </div>
+                                                <div className="flex flex-col justify-around flex-1 gap-6">
+                                                    {roundMatches.map((match, mIdx) => (
+                                                        <div key={match.id} className="relative flex items-center">
+                                                            <div className={`w-full flex flex-col bg-white border-2 rounded-2xl overflow-hidden shadow-sm transition-all ${match.winner ? 'border-slate-100' : 'border-slate-200 hover:border-indigo-400'}`}>
+                                                                <div className={`px-4 py-3 text-left transition-all flex items-center justify-between ${getPlayerStyle(match, match.player1)}`}>
+                                                                    <span className="truncate pr-2 flex-1">{match.player1 || '待機中...'}</span>
+                                                                    {match.player1 && !match.player1.includes('BYE') && !match.winner && (
+                                                                        <div className="flex gap-1 shrink-0">
+                                                                            <button onClick={() => selectWinner(rIdx, mIdx, match.player1)} className="p-1 bg-emerald-100 text-emerald-600 rounded hover:bg-emerald-200"><Check /></button>
+                                                                            <button onClick={() => selectLoser(rIdx, mIdx, match.player1)} className="p-1 bg-red-100 text-red-600 rounded hover:bg-red-200"><XIcon /></button>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                                <div className="h-[2px] bg-slate-100 w-full"></div>
+                                                                <div className={`px-4 py-3 text-left transition-all flex items-center justify-between ${getPlayerStyle(match, match.player2)}`}>
+                                                                    <span className="truncate pr-2 flex-1">{match.player2 || '待機中...'}</span>
+                                                                    {match.player2 && !match.player2.includes('BYE') && !match.winner && (
+                                                                        <div className="flex gap-1 shrink-0">
+                                                                            <button onClick={() => selectWinner(rIdx, mIdx, match.player2)} className="p-1 bg-emerald-100 text-emerald-600 rounded hover:bg-emerald-200"><Check /></button>
+                                                                            <button onClick={() => selectLoser(rIdx, mIdx, match.player2)} className="p-1 bg-red-100 text-red-600 rounded hover:bg-red-200"><XIcon /></button>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                            <div className="absolute -right-16 w-16 h-full flex items-center pointer-events-none">
+                                                                <div className={`w-full h-[2px] ${match.winner ? 'bg-indigo-400' : 'bg-slate-200'}`}></div>
+                                                                <ChevronRight className={match.winner ? 'text-indigo-400' : 'text-slate-200'} />
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ))}
+
+                                        <div className="flex flex-col gap-12 min-w-[220px]">
+                                            <div className="text-center">
+                                                <div className="inline-block bg-yellow-100 px-4 py-1 rounded-full border border-yellow-200 text-[10px] font-black text-yellow-700 uppercase tracking-widest">Champion</div>
+                                            </div>
+                                            <div className="flex flex-col justify-center flex-1">
+                                                <div className={`w-full p-6 rounded-3xl border-4 transition-all duration-700 text-center flex flex-col items-center gap-3 ${champion ? 'bg-gradient-to-br from-yellow-50 to-orange-50 border-yellow-400 shadow-xl scale-110' : 'bg-slate-50 border-slate-100 border-dashed opacity-40'}`}>
+                                                    {champion ? (
+                                                        <>
+                                                            <div className="bg-yellow-400 p-2 rounded-full text-white animate-bounce"><Crown size={32} /></div>
+                                                            <div>
+                                                                <p className="text-[10px] font-black text-yellow-600 uppercase tracking-tighter mb-1">Grand Winner</p>
+                                                                <h2 className="text-xl font-black text-slate-800 break-words leading-tight">{champion}</h2>
+                                                            </div>
+                                                        </>
+                                                    ) : (
+                                                        <><Trophy className="text-slate-300" /><p className="text-slate-400 text-sm font-bold italic">Waiting...</p></>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="bg-slate-100 p-4 rounded-2xl text-center text-slate-500 text-sm font-medium">
+                                    💡 名前横の〇ボタンで勝利（次へ進む）、×ボタンで敗北（赤くなる）を選択します。
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
